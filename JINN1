@@ -99,21 +99,46 @@ echo -e "${C}[*] Launching JINN Engine...${W}"
 sleep 0.5
 ARCH=$(uname -m)
 
-if [[ "$ARCH" == "aarch64" ]]; then
-    if [ -f "JINN64" ]; then
-        chmod +x JINN64 && ./JINN64 "$@"
-    else
-        echo -e "${R}[!] Error: JINN64 binary not found in current directory!${W}"
+# Mobile (ARM) aur Emulator (x86) dono support hain:
+#   aarch64 / arm64   -> JINN64   (Mobile 64-bit)
+#   armv7l / armv8l   -> JINN32   (Mobile 32-bit)
+#   x86_64 / amd64    -> JINNE64  (Emulator 64-bit)
+#   i386 / i686 / x86 -> JINNE32  (Emulator 32-bit)
+case "$ARCH" in
+    aarch64|arm64)
+        BINARY="JINN64"
+        DEVICE_TYPE="Mobile 64-bit (ARM64)"
+        ;;
+    armv7l|armv8l|armv6l|arm*)
+        BINARY="JINN32"
+        DEVICE_TYPE="Mobile 32-bit (ARM)"
+        ;;
+    x86_64|amd64)
+        BINARY="JINNE64"
+        DEVICE_TYPE="Emulator 64-bit (x86_64)"
+        ;;
+    i386|i486|i586|i686|x86)
+        BINARY="JINNE32"
+        DEVICE_TYPE="Emulator 32-bit (x86)"
+        ;;
+    *)
+        echo -e "${R}[!] Fatal Error: Unrecognized Architecture ($ARCH)${W}"
+        echo -e "${Y}Supported: aarch64, armv7l, x86_64, i686${W}"
         exit 1
-    fi
-elif [[ "$ARCH" == armv* ]] || [[ "$ARCH" == "x86_64" ]] || [[ "$ARCH" == "i686" ]]; then
-    if [ -f "JINN32" ]; then
-        chmod +x JINN32 && ./JINN32 "$@"
-    else
-        echo -e "${R}[!] Error: JINN32 binary not found in current directory!${W}"
-        exit 1
-    fi
+        ;;
+esac
+
+echo -e "${G}[✔] Device Detected: $DEVICE_TYPE [$ARCH]${W}"
+echo -e "${C}[*] Starting $BINARY ...${W}"
+
+# Binary pehle current directory mein, phir script wali directory mein dhoondo
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+if [ -f "./$BINARY" ]; then
+    chmod +x "./$BINARY" && exec "./$BINARY" "$@"
+elif [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/$BINARY" ]; then
+    chmod +x "$SCRIPT_DIR/$BINARY" && exec "$SCRIPT_DIR/$BINARY" "$@"
 else
-    echo -e "${R}[!] Fatal Error: Unrecognized Architecture ($ARCH)${W}"
+    echo -e "${R}[!] Error: $BINARY binary not found!${W}"
+    echo -e "${Y}Please download $BINARY and keep it in the same folder as JINN1.${W}"
     exit 1
 fi
